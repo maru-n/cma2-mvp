@@ -18,13 +18,13 @@ uv run python examples/demo.py                # 変化、保存、復元、fork 
 uv run cma2 shell --seed examples/seed.json   # 対話 Shell
 ```
 
-macOS で「デスクトップ」や「書類」を iCloud Drive と同期している場合、その下に clone したときは、`uv sync` の前に次を実行する。
+macOS で「デスクトップ」や「書類」を iCloud Drive と同期している場合、その下に clone したときは、`uv` を使う前に端末ごとに次を実行する。
 
 ```bash
-mkdir venv.nosync && ln -s venv.nosync .venv
+export UV_PROJECT_ENVIRONMENT=venv.nosync
 ```
 
-これをしないと、しばらくして `ModuleNotFoundError: No module named 'cma2'` になる。`.venv` の中のファイルに hidden フラグが付き、Python が editable install の `.pth` を読み飛ばすためである。名前が `.nosync` で終わるディレクトリでは、この問題は起きない。すでに `.venv` を作っていた場合は、消してから実行する。
+これをしないと、しばらくして `ModuleNotFoundError: No module named 'cma2'` になる。`.venv` の中のファイルに hidden フラグが付き、Python が editable install の `.pth` を読み飛ばすためである。名前が `.nosync` で終わるディレクトリでは、この問題は起きない。
 
 Shell は常に paused で始まる。次の順に打つと、`examples/demo.py` の前半を手で追える。
 
