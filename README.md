@@ -1,0 +1,149 @@
+# CMA 2.0 MVP
+
+CMA（Concurrent Modular Agent）2.0 の計算モデルを確かめるための最小の Runtime である。Module は自分の Behavior と State を持つ個体で、非同期に活動しながら、自分自身を複製し、書き換え、終了できる。変化した System 全体を一つの Image に保存し、別のプロセスで再開したり、独立した System に分岐したりできる。
+
+既存の CMA のコード、MQTT、ChromaDB には依存しない。標準ライブラリだけで動く。
+
+## 動かす
+
+Python 3.12 以上が必要である。
+
+```bash
+git clone https://github.com/maru-n/cma2-mvp.git
+cd cma2-mvp
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e '.[dev]'
+
+pytest                                 # ネットワークも API key も不要
+python examples/demo.py                # 変化、保存、復元、fork を通しで実演する
+cma2 shell --seed examples/seed.json   # 対話 Shell
+```
+
+Shell は常に paused で始まる。次の順に打つと、`examples/demo.py` の前半を手で追える。
+
+```text
+modules
+resume
+wait
+pause
+modules
+history
+send m-001 {"text": "for later"}
+snapshot evolved.cmaimage.json
+quit
+```
+
+初期の Module は General と Counter の二つである。General は birth で自分を clone し、Worker と Temporary を生む。Worker は Blackboard に書き込み、親に Message を送る。Temporary は書き置きを残して終了する。General は Worker の Message を受け取ると、自分の Behavior を `counter` に置き換える。
+
+保存した Image は seed なしで開ける。
+
+```bash
+cma2 shell --image evolved.cmaimage.json          # 同じ System の続き
+cma2 shell --image evolved.cmaimage.json --fork   # 新しい System ID を持つ分岐
+cma2 shell                                        # 空の System
+```
+
+## Shell
+
+| コマンド | 挙動 | 使える状態 |
+|---|---|---|
+| `status` | System ID、使用量、予算、未保存の変更 | 常に |
+| `modules` / `inspect <id>` | 個体の一覧／一つの個体の全情報 | 常に |
+| `boards` / `board <name>` | Blackboard の一覧／内容 | 常に |
+| `history [n]` | 最近の n 件（既定 30、0 で全件）。時刻は UTC | 常に |
+| `send <id> <json>` | Message を送る | 常に |
+| `resume` / `pause` | 実行／協調的な停止 | |
+| `wait [秒]` | 処理できる Event がなくなるまで待つ（既定 60 秒） | 常に |
+| `append <board> <json>` | Blackboard に追記する | paused |
+| `create <file>` / `modify <id> <file>` | spec から個体を作る／Behavior を置き換える | paused |
+| `clone <id>` | Behavior を複製し、空の State を持つ個体を作る | paused |
+| `sleep` / `wake` / `terminate <id>` | Lifecycle を変える | paused |
+| `policy <key> <value>` | 上限を変える | paused |
+| `snapshot <path> [--overwrite]` | Image を保存する | paused |
+| `quit` | 停止して終わる。未保存の変更があれば、もう一度 `quit` を求める | 常に |
+
+`status`、`wait`、`policy` は仕様の最小セットに足したものである。使い切った予算は Image にも fork にも引き継がれるので、続けて動かすには `policy` で上限を上げる。
+
+## LLM を使う
+
+`--live-llm` を付けたときだけ OpenAI API を呼ぶ。**費用が発生する。**
+
+```bash
+pip install -e '.[openai]'
+export OPENAI_API_KEY=...
+export CMA2_MODEL=...        # Chat Completions の JSON mode に対応した model ID
+cma2 shell --seed examples/llm_seed.json --live-llm
+```
+
+- Module が指定できる model は alias の `default` だけで、`CMA2_MODEL` に対応する。
+- 一つの Turn につき呼び出しは一回である。SDK の retry も無効にしている。出力は最大 4,096 token に制限する。
+- 回数と出力長は制限するが、金額の上限を厳密に保証するものではない。timeout した呼び出しにも課金され得る。
+- API key は prompt、history、Image に入らない。API のエラーは種類と HTTP status だけを記録する。
+- `--record-llm-raw` を付けると、モデルの生の出力を先頭 8,192 文字まで history に残す。
+- `--live-llm` なしで `llm` の Module を動かすと、その Event は失敗として消費される。Shell は起動時に警告する。
+
+## 計算モデル
+
+- **Turn**：一つの Module は一度に一つの Event を処理する。handler はコピーを受け取り、`{"state": {...}, "actions": [...]}` を提案する。Kernel がすべてを検証し、全体を反映するか、何も反映しないかのどちらかにする。失敗した Turn も Event を消費し、理由を history に残す。自動では再試行しない。
+- **正本**：実行中の System が唯一の正本である。seed は導入時に一度読むだけで、その後は参照しない。
+- **clone**：子は新しい ID、空の Mailbox、birth Event を持つ。State は `inherit_state` が true のときだけ、同じ Turn の新しい State を写す。Action は順に適用するので、`self.modify` の後の clone は新しい Behavior を写す。
+- **create**：Module が `module.create` で作った個体は、作り手を親として lineage に記録する。人間が作った個体の親は `null` である。
+- **権限**：子の権限は親の部分集合に限る。Module は policy を変更できない。
+- **宛先**：同じ Turn で生まれた個体には、まだ Message を送れない。子が birth で lineage を見て、親に連絡する。
+- **予算**：`max_events` に達すると、すべての dispatch が止まる。`max_llm_calls` に達すると `llm` の Module だけが止まる。待っている Event は Mailbox に残る。
+- **Image**：paused のときだけ保存できる。一時ファイルに書き、検証を終えてから一度に公開する。開くときには ID、宛先、lineage、権限、上限などをすべて検証する。
+
+### Rule を足す
+
+`src/cma2/behavior.py` に async 関数を書き、`RULES` に名前を登録する。Image には handler の名前と config だけが入る。既存の handler の挙動を変えたら、`model.py` の `RUNTIME_VERSION` も変える。
+
+handler は信頼済みのコードとして扱う。`await` せずに CPU を占有すると、timeout も pause も効かない。
+
+## 上限
+
+`policy` の値は、seed の `policy` か Shell で変えられる。
+
+| policy | 既定値 |
+|---|---|
+| `max_modules`（alive と sleeping の合計） | 32 |
+| `max_active`（同時に動く Turn） | 4 |
+| `max_events`（開始した Event の累計） | 200 |
+| `max_mailbox`（処理中の Event も数える） | 64 |
+| `max_llm_calls`（開始した呼び出しの累計） | 20 |
+| `turn_timeout_s` | 60 |
+
+次の上限は固定である。
+
+| 対象 | 値 |
+|---|---|
+| State、Behavior（prompt を含む）、payload、Blackboard のエントリ | それぞれ 64 KiB |
+| Module と Blackboard の合計 | 12 MiB |
+| history | 2,000 件かつ 4 MiB。超えると古いものから消える |
+| 一つの Turn の Action | 64 個 |
+| JSON の深さ | 64 段 |
+| LLM の prompt に入れる Blackboard | 新しいものから 64 KiB。省いた件数も渡す |
+
+## 範囲と制約
+
+実装していないもの：分散実行、常駐デーモン、GUI、タイマー、pub/sub、Blackboard の購読・検索・更新・動的な生成、外部ツール、コードの生成と実行、クラッシュからの復旧、Replay。
+
+- 保存していない変更は、プロセスが落ちると失われる。
+- 同じ Image を `--fork` なしで二つ開くと、同じ System ID の System が二つできる。これは検出しない。
+- Image は暗号化も署名もしない。State、Blackboard、Message の内容はそのまま入る。
+- history の大きな値は、サイズと SHA-256 だけを残す。history から State を再構成することはできない。
+
+## 構成
+
+```text
+src/cma2/
+  model.py      Module / Event / System の record と、JSON データの検証
+  kernel.py     状態を変更する唯一の場所。transaction、権限、Lifecycle
+  runtime.py    asyncio の scheduler、pause / resume、timeout
+  behavior.py   信頼済みの rule handler
+  llm.py        prompt の構成、FakeProvider、OpenAI の Adapter
+  image.py      seed、snapshot、restore、fork、Image の検証
+  cli.py        対話 Shell
+examples/       seed と実演スクリプト
+tests/          オフラインのテスト
+```

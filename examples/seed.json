@@ -1,0 +1,25 @@
+{
+  "name": "demo",
+  "blackboards": ["public", "notes"],
+  "modules": [
+    {
+      "name": "General",
+      "behavior": {"type": "rule", "handler": "replicator", "config": {}},
+      "state": {},
+      "capabilities": [
+        "module.clone",
+        "message.send",
+        "blackboard.read",
+        "blackboard.append",
+        "self.modify",
+        "self.terminate"
+      ]
+    },
+    {
+      "name": "Counter",
+      "behavior": {"type": "rule", "handler": "counter", "config": {}},
+      "state": {"count": 0},
+      "capabilities": []
+    }
+  ]
+}

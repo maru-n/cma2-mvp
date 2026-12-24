@@ -1,0 +1,24 @@
+{
+  "name": "llm-demo",
+  "blackboards": ["public"],
+  "policy": {"max_modules": 6, "max_events": 30, "max_llm_calls": 10},
+  "modules": [
+    {
+      "name": "Explorer",
+      "behavior": {
+        "type": "llm",
+        "prompt": "あなたは共有 Blackboard を観察し、問いを発展させる個体である。birth では、興味深い問いを一つ public に {\"text\": ...} の形で追記し、批評役を一つ clone する。その overrides では、name と、批評役としての llm behavior の prompt を自分で書いて指定する。批評役の prompt には、birth で public を読み、問いへの批評を一つ追記し、lineage.parent_id に要点を message.send することを含め、批評役自身は clone しないと明記する。message を受け取ったら、学んだことを state.memory に短く加え、必要なら self.modify で自分の prompt を改める。返信は送らない。",
+        "model": "default"
+      },
+      "state": {"memory": []},
+      "capabilities": [
+        "message.send",
+        "blackboard.read",
+        "blackboard.append",
+        "module.clone",
+        "self.modify",
+        "self.terminate"
+      ]
+    }
+  ]
+}
