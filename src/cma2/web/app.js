@@ -317,6 +317,7 @@ function summary(kind, e) {
 
 function open(next) {
   view = next;
+  if (S) Object.assign(S, { version: "", module: null, board: null }); // the new panel needs its data
   const panel = $("panel");
   panel.scrollTop = 0;
   panel.replaceChildren();
