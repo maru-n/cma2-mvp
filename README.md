@@ -101,7 +101,7 @@ uv run --extra openai cma2 gui --seed examples/agent_seed.json --live-llm       
 
 最初の Module は `Agent` 一つだけで、State に課題を持つ。`Agent` は必要な専門家を考え、その prompt を書いて clone する。専門家は並行に `work` へ提案を書き、`Agent` に報告する。続いて生まれる批評役は、直すべき提案の書き手に直接 Message を送って終了する。最後に `Agent` が `answer` に結論を書く。
 
-`--scripted-llm` では、モデルを呼ばずに、用意した応答を返す。流れを見るためのもので、内容は推論の結果ではない。`--live-llm` では役割も内容もモデルが決めるので、途中で止まることもある。結論が出た後に `Agent` へ `{"text": "新しい課題"}` を送ると、次のチームを作る。
+`--scripted-llm` では、モデルを呼ばずに、用意した応答を返す。流れを見るためのもので、内容は推論の結果ではない。`--live-llm` では役割も内容もモデルが決めるので、途中で止まることもある。長い JSON を正しく書けるモデルが必要で、7B のローカルモデル(Qwen2.5-7B-Instruct、4 bit)では最後まで進まなかった。有料の API ではまだ確かめていない。呼び出しは `max_llm_calls` の 24 回で止まる。結論が出た後に `Agent` へ `{"text": "新しい課題"}` を送ると、次のチームを作る。
 
 ### ロボット：Perception、Think、Action
 
