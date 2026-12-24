@@ -1,0 +1,351 @@
+{
+  "replies": [
+    {
+      "when": {
+        "name": "Agent",
+        "event": "birth"
+      },
+      "delay_s": 3,
+      "reply": {
+        "state": {
+          "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
+          "phase": "gathering",
+          "reports": []
+        },
+        "actions": [
+          {
+            "op": "module.clone",
+            "source": "self",
+            "inherit_state": false,
+            "overrides": {
+              "name": "住民の代弁者",
+              "behavior": {
+                "type": "llm",
+                "model": "default",
+                "prompt": "あなたは住民の代弁者である。毎日その前を通る人にとってうれしいか、という視点で考える。課題: 駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。 手順: birth では、自分の視点から具体的な提案を一つ考え、board \"work\" に {\"role\": 自分の役割, \"text\": 80字程度の提案} を追記し、lineage.parent_id に {\"report\": 提案の要点} を message.send する。message を受け取ったら、それは批評である。提案を直して board \"work\" に追記し、lineage.parent_id に {\"revised\": 直した点} を message.send する。"
+              }
+            }
+          },
+          {
+            "op": "module.clone",
+            "source": "self",
+            "inherit_state": false,
+            "overrides": {
+              "name": "運営者",
+              "behavior": {
+                "type": "llm",
+                "model": "default",
+                "prompt": "あなたは運営者である。少ない人手と予算で1年間続けられるか、という視点で考える。課題: 駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。 手順: birth では、自分の視点から具体的な提案を一つ考え、board \"work\" に {\"role\": 自分の役割, \"text\": 80字程度の提案} を追記し、lineage.parent_id に {\"report\": 提案の要点} を message.send する。message を受け取ったら、それは批評である。提案を直して board \"work\" に追記し、lineage.parent_id に {\"revised\": 直した点} を message.send する。"
+              }
+            }
+          },
+          {
+            "op": "module.clone",
+            "source": "self",
+            "inherit_state": false,
+            "overrides": {
+              "name": "生態の専門家",
+              "behavior": {
+                "type": "llm",
+                "model": "default",
+                "prompt": "あなたは生態の専門家である。土と生き物にとって1年後に何が残るか、という視点で考える。課題: 駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。 手順: birth では、自分の視点から具体的な提案を一つ考え、board \"work\" に {\"role\": 自分の役割, \"text\": 80字程度の提案} を追記し、lineage.parent_id に {\"report\": 提案の要点} を message.send する。message を受け取ったら、それは批評である。提案を直して board \"work\" に追記し、lineage.parent_id に {\"revised\": 直した点} を message.send する。"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "when": {
+        "name": "住民の代弁者",
+        "event": "birth"
+      },
+      "delay_s": 3,
+      "reply": {
+        "state": {
+          "proposal": "椅子を動かせる広場"
+        },
+        "actions": [
+          {
+            "op": "blackboard.append",
+            "board": "work",
+            "data": {
+              "role": "住民の代弁者",
+              "text": "座れる場所と日陰がほしい。朝は通勤客が、昼は高齢者が、夕方は子どもが使える、椅子の動かせる広場にする。"
+            }
+          },
+          {
+            "op": "message.send",
+            "target": "m-001",
+            "data": {
+              "report": "椅子を動かせる広場"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "when": {
+        "name": "運営者",
+        "event": "birth"
+      },
+      "delay_s": 5,
+      "reply": {
+        "state": {
+          "proposal": "週末だけの屋台市。平日は閉める"
+        },
+        "actions": [
+          {
+            "op": "blackboard.append",
+            "board": "work",
+            "data": {
+              "role": "運営者",
+              "text": "週末だけの屋台市にする。出店料で水道と保険の費用を賄い、平日は閉めて人件費を抑える。"
+            }
+          },
+          {
+            "op": "message.send",
+            "target": "m-001",
+            "data": {
+              "report": "週末だけの屋台市。平日は閉める"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "when": {
+        "name": "生態の専門家",
+        "event": "birth"
+      },
+      "delay_s": 7,
+      "reply": {
+        "state": {
+          "proposal": "在来の草地と浅い水場"
+        },
+        "actions": [
+          {
+            "op": "blackboard.append",
+            "board": "work",
+            "data": {
+              "role": "生態の専門家",
+              "text": "舗装を増やさず、在来の草花と浅い水場を置く。1年後に土を残して返せて、虫と鳥の観察もできる。"
+            }
+          },
+          {
+            "op": "message.send",
+            "target": "m-001",
+            "data": {
+              "report": "在来の草地と浅い水場"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "when": {
+        "name": "Agent",
+        "event": "message",
+        "state": {
+          "phase": "gathering",
+          "reports": []
+        }
+      },
+      "delay_s": 1.5,
+      "reply": {
+        "state": {
+          "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
+          "phase": "gathering",
+          "reports": [
+            "専門家1の報告を受け取った"
+          ]
+        },
+        "actions": []
+      }
+    },
+    {
+      "when": {
+        "name": "Agent",
+        "event": "message",
+        "state": {
+          "phase": "gathering",
+          "reports": [
+            "専門家1の報告を受け取った"
+          ]
+        }
+      },
+      "delay_s": 1.5,
+      "reply": {
+        "state": {
+          "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
+          "phase": "gathering",
+          "reports": [
+            "専門家1の報告を受け取った",
+            "専門家2の報告を受け取った"
+          ]
+        },
+        "actions": []
+      }
+    },
+    {
+      "when": {
+        "name": "Agent",
+        "event": "message",
+        "state": {
+          "phase": "gathering",
+          "reports": [
+            "専門家1の報告を受け取った",
+            "専門家2の報告を受け取った"
+          ]
+        }
+      },
+      "delay_s": 2.5,
+      "reply": {
+        "state": {
+          "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
+          "phase": "reviewing",
+          "reports": [
+            "専門家1の報告を受け取った",
+            "専門家2の報告を受け取った",
+            "専門家3の報告を受け取った"
+          ]
+        },
+        "actions": [
+          {
+            "op": "module.clone",
+            "source": "self",
+            "inherit_state": false,
+            "overrides": {
+              "name": "批評役",
+              "behavior": {
+                "type": "llm",
+                "model": "default",
+                "prompt": "課題: 駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。 手順: birth では blackboards.work の提案を読み比べ、最も直すべき提案の author に批評を送り、work にも追記して、self.terminate する。"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "when": {
+        "name": "批評役",
+        "event": "birth"
+      },
+      "delay_s": 4,
+      "reply": {
+        "state": {},
+        "actions": [
+          {
+            "op": "message.send",
+            "target": "m-003",
+            "data": {
+              "critique": "運営者の案は平日に閉めるので、毎日通る人の居場所がなくなる。草地とも両立しない。平日も開けたまま、人手をかけずに回す形に直してほしい。"
+            }
+          },
+          {
+            "op": "blackboard.append",
+            "board": "work",
+            "data": {
+              "role": "批評役",
+              "text": "運営者の案は平日に閉めるので、毎日通る人の居場所がなくなる。草地とも両立しない。平日も開けたまま、人手をかけずに回す形に直してほしい。"
+            }
+          },
+          {
+            "op": "self.terminate"
+          }
+        ]
+      }
+    },
+    {
+      "when": {
+        "name": "運営者",
+        "event": "message"
+      },
+      "delay_s": 4,
+      "reply": {
+        "state": {
+          "proposal": "常時開放、月2回の屋台"
+        },
+        "actions": [
+          {
+            "op": "blackboard.append",
+            "board": "work",
+            "data": {
+              "role": "運営者(修正案)",
+              "text": "囲いをやめて平日も開放する。屋台は月2回にして端に寄せ、出店料は草地の水やりと椅子の修理に回す。鍵の管理がいらないので、人手は今より減る。"
+            }
+          },
+          {
+            "op": "message.send",
+            "target": "m-001",
+            "data": {
+              "revised": "平日も開放し、屋台は月2回にした"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "when": {
+        "name": "Agent",
+        "event": "message",
+        "state": {
+          "phase": "reviewing"
+        }
+      },
+      "delay_s": 4,
+      "reply": {
+        "state": {
+          "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
+          "phase": "done",
+          "reports": [
+            "専門家1の報告を受け取った",
+            "専門家2の報告を受け取った",
+            "専門家3の報告を受け取った"
+          ]
+        },
+        "actions": [
+          {
+            "op": "blackboard.append",
+            "board": "answer",
+            "data": {
+              "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
+              "text": "「借りものの草地」として、囲いのない広場にする。中央に在来の草花と浅い水場、周りに動かせる椅子と日よけを置き、いつでも通り抜けて座れるようにする。月に2回だけ端に屋台を出し、出店料を水やりと修理に充てる。舗装はしないので、1年後は土と種を残して返せる。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "when": {
+        "name": "Agent",
+        "event": "message",
+        "state": {
+          "phase": "done"
+        }
+      },
+      "delay_s": 1,
+      "reply": {
+        "state": {
+          "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
+          "phase": "done",
+          "reports": [
+            "専門家1の報告を受け取った",
+            "専門家2の報告を受け取った",
+            "専門家3の報告を受け取った"
+          ]
+        },
+        "actions": [
+          {
+            "op": "blackboard.append",
+            "board": "answer",
+            "data": {
+              "text": "これは台本による実演なので、新しい課題には答えられない。--live-llm で起動すると、モデルが新しいチームを作って答える。"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

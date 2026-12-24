@@ -13,6 +13,8 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from . import rules_evolution, rules_robot
+
 Handler = Callable[[dict, dict, dict], Awaitable[dict[str, Any]]]
 
 
@@ -95,4 +97,6 @@ RULES: dict[str, Handler] = {
     "replicator": replicator,
     "worker": worker,
     "temporary": temporary,
+    **rules_evolution.RULES,
+    **rules_robot.RULES,
 }
