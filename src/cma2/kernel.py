@@ -74,8 +74,9 @@ class Kernel:
         self._require_board(name)
         return copy.deepcopy(self.system.blackboards[name])
 
-    def history(self) -> list[dict[str, Any]]:
-        return copy.deepcopy(self.system.history)
+    def history(self, last: int = 0) -> list[dict[str, Any]]:
+        """The last n entries, or all of them for 0."""
+        return copy.deepcopy(self.system.history[-last:])
 
     def exhausted(self) -> list[str]:
         """Budgets that currently stop dispatch."""

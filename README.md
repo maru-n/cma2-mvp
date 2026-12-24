@@ -15,6 +15,7 @@ uv sync
 
 uv run pytest                                 # ネットワークも API key も不要
 uv run python examples/demo.py                # 変化、保存、復元、fork を通しで実演する
+uv run cma2 gui --seed examples/seed.json     # ブラウザの GUI
 uv run cma2 shell --seed examples/seed.json   # 対話 Shell
 ```
 
@@ -49,6 +50,24 @@ uv run cma2 shell --image evolved.cmaimage.json          # 同じ System の続�
 uv run cma2 shell --image evolved.cmaimage.json --fork   # 新しい System ID を持つ分岐
 uv run cma2 shell                                        # 空の System
 ```
+
+## GUI
+
+```bash
+uv run cma2 gui --seed examples/seed.json   # 新しい System
+uv run cma2 gui --image evolved.cmaimage.json [--fork]
+```
+
+ブラウザで `http://127.0.0.1:8765/` が開く。Shell と同じ Kernel を操作する別の入口で、GUI だけの状態は持たない。起動時の option は Shell と共通で、ほかに `--port` と `--no-browser` がある。
+
+- **Map**：親子関係、実際に観測された Message、Blackboard への書き込みを線で区別する。線は固定の配線ではない。Message の件数は、history に残っている分と Mailbox にある分だけを数える。
+- **詳細**：Map で選んだ Module や Blackboard の中身を表示する。Message はいつでも送れる。Clone、Behavior の置き換え、Sleep、Terminate、追記は paused のときだけできる。
+- **History**：直近 200 件。行を開くと記録の全体が見える。
+- **保存**：相対パスは `cma2 gui` を実行したディレクトリが基準になる。
+
+System は端末のプロセスの中にある。タブを閉じても動き続け、開き直せば続きが見える。終えるには端末で Ctrl-C を押す。未保存の変更があれば止まって待つので、ブラウザで保存するか、もう一度 Ctrl-C で破棄する。
+
+同じマシンからだけ接続でき、ほかの Web サイトからの操作は拒否する。認証はないので、同じマシンのほかのユーザーからは操作できる。
 
 ## Shell
 
@@ -131,7 +150,7 @@ handler は信頼済みのコードとして扱う。`await` せずに CPU を�
 
 ## 範囲と制約
 
-実装していないもの：分散実行、常駐デーモン、GUI、タイマー、pub/sub、Blackboard の購読・検索・更新・動的な生成、外部ツール、コードの生成と実行、クラッシュからの復旧、Replay。
+実装していないもの：分散実行、常駐デーモン、タイマー、pub/sub、Blackboard の購読・検索・更新・動的な生成、外部ツール、コードの生成と実行、クラッシュからの復旧、Replay。
 
 - 保存していない変更は、プロセスが落ちると失われる。
 - 同じ Image を `--fork` なしで二つ開くと、同じ System ID の System が二つできる。これは検出しない。
@@ -148,7 +167,8 @@ src/cma2/
   behavior.py   信頼済みの rule handler
   llm.py        prompt の構成、FakeProvider、OpenAI の Adapter
   image.py      seed、snapshot、restore、fork、Image の検証
-  cli.py        対話 Shell
+  cli.py        起動と対話 Shell
+  gui.py        ローカルの HTTP server。web/ の画面から Kernel を操作する
 examples/       seed と実演スクリプト
 tests/          オフラインのテスト
 ```
