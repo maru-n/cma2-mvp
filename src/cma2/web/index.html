@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMA 2.0</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="identity">
+    <h1 id="name">CMA 2.0</h1>
+    <span id="system-id" class="mono dim"></span>
+  </div>
+  <span id="status" class="status" role="status">接続中</span>
+  <button id="run" class="primary" disabled>Resume</button>
+  <dl class="usage">
+    <div><dt>Event</dt><dd id="events">–</dd></div>
+    <div><dt>LLM 呼び出し</dt><dd id="llm-calls">–</dd></div>
+  </dl>
+  <nav>
+    <button data-open="create">Module を作る</button>
+    <button data-open="policy">Policy</button>
+    <button data-open="save" id="save">保存</button>
+  </nav>
+</header>
+<div id="notices" aria-live="polite"></div>
+<main>
+  <section class="map" aria-labelledby="map-title">
+    <div class="bar">
+      <h2 id="map-title">Map</h2>
+      <ul class="legend">
+        <li><i class="lineage"></i>親子</li>
+        <li><i class="message"></i>観測された Message</li>
+        <li><i class="append"></i>Blackboard への書き込み</li>
+      </ul>
+      <label><input type="checkbox" id="show-terminated" checked> 終了した Module も表示</label>
+    </div>
+    <div id="canvas"><svg id="edges" aria-hidden="true"></svg></div>
+  </section>
+  <section class="history" aria-labelledby="history-title">
+    <div class="bar"><h2 id="history-title">History</h2><span class="dim">新しい順、直近 200 件</span></div>
+    <ol id="history"></ol>
+  </section>
+  <aside id="panel" aria-label="詳細"></aside>
+</main>
+</body>
+</html>

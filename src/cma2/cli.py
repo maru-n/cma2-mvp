@@ -1,4 +1,7 @@
-"""The interactive Shell. It holds no state of its own: every command goes to the Kernel."""
+"""The command line and the interactive Shell.
+
+The Shell holds no state of its own: every command goes to the Kernel.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +14,7 @@ import threading
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from . import image, model
+from . import gui, image, model
 from .errors import CMAError
 from .kernel import Kernel
 from .llm import OpenAIProvider
@@ -273,18 +276,22 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cma2", description="CMA 2.0 MVP")
     commands = parser.add_subparsers(dest="command", required=True)
     shell = commands.add_parser("shell", help="open one System, paused, in an interactive Shell")
-    source = shell.add_mutually_exclusive_group()
-    source.add_argument("--seed", metavar="FILE", help="start a new System from a seed")
-    source.add_argument("--image", metavar="FILE", help="restore a System from an Image")
-    shell.add_argument("--fork", action="store_true", help="open the Image as a new System")
-    shell.add_argument(
-        "--live-llm",
-        action="store_true",
-        help="call the OpenAI API (needs OPENAI_API_KEY and CMA2_MODEL; costs money)",
-    )
-    shell.add_argument(
-        "--record-llm-raw", action="store_true", help="keep raw model output in history"
-    )
+    web = commands.add_parser("gui", help="open one System, paused, in a browser")
+    for command in (shell, web):
+        source = command.add_mutually_exclusive_group()
+        source.add_argument("--seed", metavar="FILE", help="start a new System from a seed")
+        source.add_argument("--image", metavar="FILE", help="restore a System from an Image")
+        command.add_argument("--fork", action="store_true", help="open the Image as a new System")
+        command.add_argument(
+            "--live-llm",
+            action="store_true",
+            help="call the OpenAI API (needs OPENAI_API_KEY and CMA2_MODEL; costs money)",
+        )
+        command.add_argument(
+            "--record-llm-raw", action="store_true", help="keep raw model output in history"
+        )
+    web.add_argument("--port", type=int, default=8765, help="default 8765; 0 picks a free one")
+    web.add_argument("--no-browser", action="store_true", help="only print the address")
     args = parser.parse_args(argv)
     try:
         provider = OpenAIProvider.from_env() if args.live_llm else None
@@ -292,6 +299,16 @@ def main(argv: list[str] | None = None) -> int:
     except CMAError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
+    if args.command == "gui":
+        try:
+            asyncio.run(gui.serve(runtime, args.port, not args.no_browser))
+        except CMAError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 1
+        except KeyboardInterrupt:  # a second Ctrl-C
+            print("warning: unsaved changes were discarded", file=sys.stderr)
+            return 130
+        return 0
     restore_terminal = _prepare_terminal()
     try:
         asyncio.run(_shell(runtime))
