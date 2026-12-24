@@ -22,7 +22,7 @@
               "behavior": {
                 "type": "llm",
                 "model": "default",
-                "prompt": "あなたは住民の代弁者である。毎日その前を通る人にとってうれしいか、という視点で考える。課題: 駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。 手順: birth では、自分の視点から具体的な提案を一つ考え、board \"work\" に {\"role\": 自分の役割, \"text\": 80字程度の提案} を追記し、lineage.parent_id に {\"report\": 提案の要点} を message.send する。message を受け取ったら、それは批評である。提案を直して board \"work\" に追記し、lineage.parent_id に {\"revised\": 直した点} を message.send する。"
+                "prompt": "あなたは住民の代弁者である。毎日その前を通る人にとってうれしいか、という視点から考える。課題は「駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。」。手順: birth では、具体的な提案を80字ほどで一つ書く。action は二つ出す。一つは blackboard.append で、board は work、data は {role, text}。もう一つは message.send で、target は lineage.parent_id、data は {report: 提案の要点}。message が来たら、それは提案への批評なので、直した提案を同じく work に追記し、同じく lineage.parent_id に {revised: 直した点} を送る。clone はしない。"
               }
             }
           },
@@ -35,7 +35,7 @@
               "behavior": {
                 "type": "llm",
                 "model": "default",
-                "prompt": "あなたは運営者である。少ない人手と予算で1年間続けられるか、という視点で考える。課題: 駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。 手順: birth では、自分の視点から具体的な提案を一つ考え、board \"work\" に {\"role\": 自分の役割, \"text\": 80字程度の提案} を追記し、lineage.parent_id に {\"report\": 提案の要点} を message.send する。message を受け取ったら、それは批評である。提案を直して board \"work\" に追記し、lineage.parent_id に {\"revised\": 直した点} を message.send する。"
+                "prompt": "あなたは運営者である。少ない人手と予算で1年間続けられるか、という視点から考える。課題は「駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。」。手順: birth では、具体的な提案を80字ほどで一つ書く。action は二つ出す。一つは blackboard.append で、board は work、data は {role, text}。もう一つは message.send で、target は lineage.parent_id、data は {report: 提案の要点}。message が来たら、それは提案への批評なので、直した提案を同じく work に追記し、同じく lineage.parent_id に {revised: 直した点} を送る。clone はしない。"
               }
             }
           },
@@ -48,7 +48,7 @@
               "behavior": {
                 "type": "llm",
                 "model": "default",
-                "prompt": "あなたは生態の専門家である。土と生き物にとって1年後に何が残るか、という視点で考える。課題: 駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。 手順: birth では、自分の視点から具体的な提案を一つ考え、board \"work\" に {\"role\": 自分の役割, \"text\": 80字程度の提案} を追記し、lineage.parent_id に {\"report\": 提案の要点} を message.send する。message を受け取ったら、それは批評である。提案を直して board \"work\" に追記し、lineage.parent_id に {\"revised\": 直した点} を message.send する。"
+                "prompt": "あなたは生態の専門家である。土と生き物にとって1年後に何が残るか、という視点から考える。課題は「駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。」。手順: birth では、具体的な提案を80字ほどで一つ書く。action は二つ出す。一つは blackboard.append で、board は work、data は {role, text}。もう一つは message.send で、target は lineage.parent_id、data は {report: 提案の要点}。message が来たら、それは提案への批評なので、直した提案を同じく work に追記し、同じく lineage.parent_id に {revised: 直した点} を送る。clone はしない。"
               }
             }
           }
@@ -220,7 +220,7 @@
               "behavior": {
                 "type": "llm",
                 "model": "default",
-                "prompt": "課題: 駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。 手順: birth では blackboards.work の提案を読み比べ、最も直すべき提案の author に批評を送り、work にも追記して、self.terminate する。"
+                "prompt": "あなたは批評役である。課題は「駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。」。手順: birth では、blackboards.work の提案を読み比べ、最も直すべき提案を一つ選ぶ。action は三つ出す。一つ目は message.send で、target はその提案の author の ID、data は {critique: 直すべき点}。二つ目は blackboard.append で、board は work、data は {role, text}。三つ目は self.terminate。"
               }
             }
           }
