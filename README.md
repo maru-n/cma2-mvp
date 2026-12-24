@@ -6,19 +6,25 @@ CMA（Concurrent Modular Agent）2.0 の計算モデルを確かめるための�
 
 ## 動かす
 
-Python 3.12 以上が必要である。
+[uv](https://docs.astral.sh/uv/) で環境を管理する。Python は 3.12 以上を使う。
 
 ```bash
 git clone https://github.com/maru-n/cma2-mvp.git
 cd cma2-mvp
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e '.[dev]'
+uv sync
 
-pytest                                 # ネットワークも API key も不要
-python examples/demo.py                # 変化、保存、復元、fork を通しで実演する
-cma2 shell --seed examples/seed.json   # 対話 Shell
+uv run pytest                                 # ネットワークも API key も不要
+uv run python examples/demo.py                # 変化、保存、復元、fork を通しで実演する
+uv run cma2 shell --seed examples/seed.json   # 対話 Shell
 ```
+
+macOS で「デスクトップ」や「書類」を iCloud Drive と同期している場合、その下に clone したときは、`uv sync` の前に次を実行する。
+
+```bash
+mkdir venv.nosync && ln -s venv.nosync .venv
+```
+
+これをしないと、しばらくして `ModuleNotFoundError: No module named 'cma2'` になる。`.venv` の中のファイルに hidden フラグが付き、Python が editable install の `.pth` を読み飛ばすためである。名前が `.nosync` で終わるディレクトリでは、この問題は起きない。すでに `.venv` を作っていた場合は、消してから実行する。
 
 Shell は常に paused で始まる。次の順に打つと、`examples/demo.py` の前半を手で追える。
 
@@ -39,9 +45,9 @@ quit
 保存した Image は seed なしで開ける。
 
 ```bash
-cma2 shell --image evolved.cmaimage.json          # 同じ System の続き
-cma2 shell --image evolved.cmaimage.json --fork   # 新しい System ID を持つ分岐
-cma2 shell                                        # 空の System
+uv run cma2 shell --image evolved.cmaimage.json          # 同じ System の続き
+uv run cma2 shell --image evolved.cmaimage.json --fork   # 新しい System ID を持つ分岐
+uv run cma2 shell                                        # 空の System
 ```
 
 ## Shell
@@ -70,10 +76,9 @@ cma2 shell                                        # 空の System
 `--live-llm` を付けたときだけ OpenAI API を呼ぶ。**費用が発生する。**
 
 ```bash
-pip install -e '.[openai]'
 export OPENAI_API_KEY=...
 export CMA2_MODEL=...        # Chat Completions の JSON mode に対応した model ID
-cma2 shell --seed examples/llm_seed.json --live-llm
+uv run --extra openai cma2 shell --seed examples/llm_seed.json --live-llm
 ```
 
 - Module が指定できる model は alias の `default` だけで、`CMA2_MODEL` に対応する。

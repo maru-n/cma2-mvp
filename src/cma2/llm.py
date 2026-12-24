@@ -181,7 +181,7 @@ class OpenAIProvider:
         try:
             from openai import AsyncOpenAI
         except ImportError:
-            raise CMAError("live LLM: install the extra, pip install -e '.[openai]'") from None
+            raise CMAError("live LLM: install the extra, uv run --extra openai cma2 ...") from None
         return cls(AsyncOpenAI(max_retries=0), os.environ["CMA2_MODEL"])
 
     async def complete(self, request: LLMRequest) -> str:
