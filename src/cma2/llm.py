@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 from collections.abc import Callable, Iterable, Mapping
@@ -9,7 +10,15 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from .errors import CMAError
-from .model import CAPABILITIES, MAX_ACTIONS, MAX_ITEM_BYTES, MODEL_ALIASES, encode, parse_json
+from .model import (
+    CAPABILITIES,
+    MAX_ACTIONS,
+    MAX_ITEM_BYTES,
+    MODEL_ALIASES,
+    check_object,
+    encode,
+    parse_json,
+)
 
 MAX_OUTPUT_TOKENS = 4096
 MAX_BOARD_PROMPT_BYTES = MAX_ITEM_BYTES
@@ -160,6 +169,46 @@ class FakeProvider:
         else:
             raise CMAError("FakeProvider: no response left")
         return response if isinstance(response, str) else json.dumps(response)
+
+
+class ScriptedProvider:
+    """Prepared replies instead of a model, to watch an llm seed run without an API.
+
+    The script is {"replies": [{"when": {...}, "delay_s": 2, "reply": {...}}, ...]}. The first
+    reply whose ``when`` matches the Module name, the Event type, part of the State and, with
+    ``has``, a key of the payload is used.
+    Nothing is remembered here, so a restored Image continues correctly.
+    """
+
+    def __init__(self, script: Any):
+        check_object(script, "script", ("replies",))
+        if not isinstance(script["replies"], list):
+            raise CMAError("script: replies must be a list")
+        for index, item in enumerate(script["replies"]):
+            what = f"script reply {index}"
+            check_object(item, what, ("when", "reply"), ("delay_s",))
+            check_object(item["when"], f"{what}: when", ("name", "event"), ("state", "has"))
+            if not isinstance(item["when"].get("state", {}), dict):
+                raise CMAError(f"{what}: state must be an object")
+            delay = item.get("delay_s", 0)
+            if not isinstance(delay, (int, float)) or isinstance(delay, bool) or not 0 <= delay <= 60:
+                raise CMAError(f"{what}: delay_s must be between 0 and 60")
+        self._replies = script["replies"]
+
+    async def complete(self, request: LLMRequest) -> str:
+        seen = json.loads(request.user)
+        for item in self._replies:
+            when = item["when"]
+            payload = seen["event"]["payload"]
+            if (
+                when["name"] == seen["module"]["name"]
+                and when["event"] == seen["event"]["type"]
+                and ("has" not in when or isinstance(payload, dict) and when["has"] in payload)
+                and all(k in seen["state"] and seen["state"][k] == v for k, v in when.get("state", {}).items())
+            ):
+                await asyncio.sleep(item.get("delay_s", 0))
+                return json.dumps(item["reply"], ensure_ascii=False)
+        raise CMAError("scripted LLM: the script has no reply for this situation")
 
 
 class OpenAIProvider:

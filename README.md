@@ -69,6 +69,67 @@ System は端末のプロセスの中にある。タブを閉じても動き続�
 
 同じマシンからだけ接続でき、ほかの Web サイトからの操作は拒否する。認証はないので、同じマシンのほかのユーザーからは操作できる。
 
+Module の State のうち、次の三つは画面に描かれる。どの Module も使える約束で、Kernel は関知しない。
+
+- `color`：`"#3a7bd5"` の形の色。Map の Module に付く。
+- `talk`：人間との会話。`[{"from": 名前, "text": 文章}]` の形で、人間の発言は `from` を `"human"` にする。詳細に会話と入力欄が出て、入力は `{"text": ...}` の Message としてその Module に届く。rule の `human` が使っている。
+- `scene`：簡単な絵。`{"size": [幅, 高さ], "items": [...]}` の形で、`items` には `rect`、`circle`、`line` を置く。詳細の上部に出る。
+
+Module が 24 個を超えると、二世代目以降は小さな印になり、Map は系統樹として見える。
+
+## デモ
+
+どれも paused で始まるので、ブラウザで Resume を押す。Message は、Map で Module を選んで「Message を送る」から、実行中にも送れる。
+
+### 自己複製：環境の色に適応する個体群
+
+```bash
+uv run cma2 gui --seed examples/evolution_seed.json
+```
+
+各個体は自分の色を、遺伝子として Behavior の中に持つ。十分なエネルギーがたまると、少し違う色の自分を clone し、寿命が来ると終了する。環境に近い色の個体ほど早くエネルギーがたまる。個体を選別する Module はない。
+
+- `Climate` に `{"color": "#3a7bd5"}` を送ると、環境が青に変わる。一分ほどで、個体群の色が青に寄っていく。変異は乱数なので、経過は毎回違う。
+- `Census` は人口を数える Module で、横軸が時間の図を描く。上の帯が環境の色、下が個体群の色の内訳である。
+- 2 分弱で `max_events` に達して止まる。続けるには Policy で上限を上げる。
+
+### LLM：自分でチームを作る agent
+
+```bash
+uv run cma2 gui --seed examples/agent_seed.json --scripted-llm examples/agent_script.json   # 無料
+uv run --extra openai cma2 gui --seed examples/agent_seed.json --live-llm                    # 費用が発生する
+```
+
+Resume を押し、右の会話欄に課題を書いて送る。Resume の前に送ってもよく、そのときは Resume した後に届く。
+
+最初の Module は `Human` と `Agent` の二つである。`Human` は人間との窓口で、書いた文章を `Agent` に渡し、`Agent` の言葉を会話として残す。LLM は使わない。
+
+`Agent` は課題に必要な専門家を考え、その prompt を書いて clone する。専門家は並行に `work` へ提案を書き、`Agent` に報告する。続いて生まれる批評役は、直すべき提案の書き手に直接 Message を送って終了する。最後に `Agent` が結論を `answer` と会話に書く。途中で補足を送ると、結論に反映する。結論の後に次の課題を送ると、新しいチームを作る。
+
+`--scripted-llm` では、モデルを呼ばずに、用意した応答を返す。流れを見るためのもので、何を入力しても同じ例題が動く。
+
+`--live-llm` では役割も内容もモデルが決めるので、途中で止まることもある。長い JSON を正しく書けるモデルが必要で、7B のローカルモデル(Qwen2.5-7B-Instruct、4 bit)では、課題を固定していた前の版が最後まで進まなかった。呼び出しは起動時に 1 回、課題一つにつき 10 回ほどで、`max_llm_calls` の 24 回で止まる。続けるには Policy で上限を上げる。
+
+### ロボット：Perception、Think、Action
+
+```bash
+uv run cma2 gui --seed examples/robot_seed.json
+```
+
+部屋の中の的を集める、2D のシミュレーションである。`World` が部屋と身体を受け持ち、心の側は三つの Module に分かれている。互いの State は見えず、Message だけでつながる。
+
+| Module | 役割 | 速さ |
+|---|---|---|
+| `Perception` | 距離センサーの値から、物の位置を割り出す。新しいことだけを `Think` に伝える | 毎回 |
+| `Think` | 見つけた的を覚え、次の行き先を決める。理由を `thoughts` に書く。障害物のことは知らない | 1 回に約 1 秒 |
+| `Action` | 障害物をよけながら、言われた行き先に向かう。理由は知らない | 毎回 |
+
+`World`、`Perception`、`Think` を選ぶと、実際の部屋、センサーに見えているもの、`Think` が信じていることを、それぞれの絵で比べられる。
+
+- `World` に `{"target": [8.5, 7]}` を送ると、的が増える。`Think` は物音を聞いて、もう一度見て回る。
+- `Think` に `{"go": [5, 4.5]}` を送ると、そこへ先に向かう。
+- Pause して `Think` を Sleep にすると、ロボットは最後に決めた行き先までは進み、そこで止まる。Wake すると続きを考える。`Perception` を Sleep にすると、その場で止まる。
+
 ## Shell
 
 | コマンド | 挙動 | 使える状態 |
@@ -105,7 +166,7 @@ uv run --extra openai cma2 shell --seed examples/llm_seed.json --live-llm
 - 回数と出力長は制限するが、金額の上限を厳密に保証するものではない。timeout した呼び出しにも課金され得る。
 - API key は prompt、history、Image に入らない。API のエラーは種類と HTTP status だけを記録する。
 - `--record-llm-raw` を付けると、モデルの生の出力を先頭 8,192 文字まで history に残す。
-- `--live-llm` なしで `llm` の Module を動かすと、その Event は失敗として消費される。Shell は起動時に警告する。
+- `--live-llm` も `--scripted-llm` もなしに `llm` の Module を動かすと、その Event は失敗として消費される。Shell は起動時に警告する。
 
 ## 計算モデル
 
@@ -120,7 +181,7 @@ uv run --extra openai cma2 shell --seed examples/llm_seed.json --live-llm
 
 ### Rule を足す
 
-`src/cma2/behavior.py` に async 関数を書き、`RULES` に名前を登録する。Image には handler の名前と config だけが入る。既存の handler の挙動を変えたら、`model.py` の `RUNTIME_VERSION` も変える。
+`src/cma2/behavior.py` に async 関数を書き、`RULES` に名前を登録する。デモの rule は `rules_evolution.py` と `rules_robot.py` にある。Image には handler の名前と config だけが入る。既存の handler の挙動を変えたら、`model.py` の `RUNTIME_VERSION` も変える。
 
 handler は信頼済みのコードとして扱う。`await` せずに CPU を占有すると、timeout も pause も効かない。
 
@@ -165,7 +226,8 @@ src/cma2/
   kernel.py     状態を変更する唯一の場所。transaction、権限、Lifecycle
   runtime.py    asyncio の scheduler、pause / resume、timeout
   behavior.py   信頼済みの rule handler
-  llm.py        prompt の構成、FakeProvider、OpenAI の Adapter
+  rules_evolution.py, rules_robot.py   デモの rule
+  llm.py        prompt の構成、FakeProvider、台本の Provider、OpenAI の Adapter
   image.py      seed、snapshot、restore、fork、Image の検証
   cli.py        起動と対話 Shell
   gui.py        ローカルの HTTP server。web/ の画面から Kernel を操作する

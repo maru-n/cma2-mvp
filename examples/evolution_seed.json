@@ -1,0 +1,60 @@
+{
+  "name": "evolution",
+  "blackboards": [
+    "climate"
+  ],
+  "policy": {
+    "max_modules": 40,
+    "max_active": 20,
+    "max_events": 2000
+  },
+  "modules": [
+    {
+      "name": "Climate",
+      "behavior": {
+        "type": "rule",
+        "handler": "climate",
+        "config": {
+          "color": "#d94a3a"
+        }
+      },
+      "capabilities": [
+        "blackboard.append"
+      ]
+    },
+    {
+      "name": "Census",
+      "behavior": {
+        "type": "rule",
+        "handler": "census",
+        "config": {
+          "pace_s": 2.0
+        }
+      },
+      "capabilities": [
+        "message.send",
+        "blackboard.read"
+      ]
+    },
+    {
+      "name": "#d94a3a",
+      "behavior": {
+        "type": "rule",
+        "handler": "organism",
+        "config": {
+          "color": "#d94a3a",
+          "pace_s": 1.0,
+          "lifespan": 6,
+          "capacity": 16,
+          "mutation_deg": 20
+        }
+      },
+      "capabilities": [
+        "message.send",
+        "blackboard.read",
+        "module.clone",
+        "self.terminate"
+      ]
+    }
+  ]
+}

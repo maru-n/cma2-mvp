@@ -23,6 +23,7 @@ from urllib.parse import parse_qs, urlsplit
 from . import image, model
 from .errors import CMAError
 from .kernel import Kernel
+from .llm import ScriptedProvider
 from .runtime import Runtime
 
 log = logging.getLogger(__name__)
@@ -104,6 +105,7 @@ class Gui:
             "exhausted": kernel.exhausted(),
             "dirty": self.dirty,
             "llm": self.runtime.provider is not None,
+            "llm_scripted": isinstance(self.runtime.provider, ScriptedProvider),
             "llm_missing": self.runtime.provider is None
             and any(m.behavior["type"] == "llm" for m in living),
             "handlers": sorted(kernel.handlers),
@@ -114,6 +116,10 @@ class Gui:
                     "behavior": m.behavior.get("handler", "llm"),
                     "revision": m.revision,
                     "parent": m.lineage["parent_id"],
+                    # Conventions a State may use to be drawn: a color, a scene, a conversation.
+                    "color": m.state.get("color"),
+                    "scene": "scene" in m.state,
+                    "talk": "talk" in m.state,
                 }
                 for row in kernel.modules()
                 for m in (system.modules[row["id"]],)

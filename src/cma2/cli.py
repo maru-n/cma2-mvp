@@ -17,7 +17,7 @@ from typing import Any
 from . import gui, image, model
 from .errors import CMAError
 from .kernel import Kernel
-from .llm import OpenAIProvider
+from .llm import LLMProvider, OpenAIProvider, ScriptedProvider
 from .runtime import Runtime
 
 HELP = """\
@@ -272,6 +272,13 @@ def _open(args: argparse.Namespace) -> Kernel:
     return image.new_system()
 
 
+def _provider(args: argparse.Namespace) -> LLMProvider | None:
+    if args.scripted_llm:
+        script = image.read_file(args.scripted_llm)
+        return ScriptedProvider(model.parse_json(script, "script"))
+    return OpenAIProvider.from_env() if args.live_llm else None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cma2", description="CMA 2.0 MVP")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -282,7 +289,13 @@ def main(argv: list[str] | None = None) -> int:
         source.add_argument("--seed", metavar="FILE", help="start a new System from a seed")
         source.add_argument("--image", metavar="FILE", help="restore a System from an Image")
         command.add_argument("--fork", action="store_true", help="open the Image as a new System")
-        command.add_argument(
+        llm = command.add_mutually_exclusive_group()
+        llm.add_argument(
+            "--scripted-llm",
+            metavar="FILE",
+            help="answer llm Modules from a prepared script: no model, no network, no cost",
+        )
+        llm.add_argument(
             "--live-llm",
             action="store_true",
             help="call the OpenAI API (needs OPENAI_API_KEY and CMA2_MODEL; costs money)",
@@ -294,8 +307,7 @@ def main(argv: list[str] | None = None) -> int:
     web.add_argument("--no-browser", action="store_true", help="only print the address")
     args = parser.parse_args(argv)
     try:
-        provider = OpenAIProvider.from_env() if args.live_llm else None
-        runtime = Runtime(_open(args), provider, args.record_llm_raw)
+        runtime = Runtime(_open(args), _provider(args), args.record_llm_raw)
     except CMAError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

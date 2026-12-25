@@ -1,0 +1,150 @@
+{
+  "name": "robot",
+  "blackboards": [
+    "thoughts"
+  ],
+  "policy": {
+    "max_events": 20000
+  },
+  "modules": [
+    {
+      "name": "World",
+      "behavior": {
+        "type": "rule",
+        "handler": "robot_world",
+        "config": {
+          "size": [
+            10,
+            8
+          ],
+          "start": [
+            1,
+            1
+          ],
+          "pace_s": 0.25,
+          "obstacles": [
+            [
+              3,
+              0,
+              0.4,
+              3.2
+            ],
+            [
+              3,
+              5.2,
+              0.4,
+              2.8
+            ],
+            [
+              5.2,
+              2.4,
+              1.6,
+              1.2
+            ],
+            [
+              6.6,
+              5.4,
+              1.2,
+              1.2
+            ]
+          ],
+          "targets": [
+            [
+              1.2,
+              6.8
+            ],
+            [
+              4.4,
+              1
+            ],
+            [
+              8.8,
+              1.2
+            ],
+            [
+              5.4,
+              6.9
+            ],
+            [
+              9,
+              6.6
+            ]
+          ]
+        }
+      },
+      "capabilities": [
+        "message.send"
+      ]
+    },
+    {
+      "name": "Perception",
+      "behavior": {
+        "type": "rule",
+        "handler": "robot_perception",
+        "config": {}
+      },
+      "capabilities": [
+        "message.send"
+      ]
+    },
+    {
+      "name": "Think",
+      "behavior": {
+        "type": "rule",
+        "handler": "robot_think",
+        "config": {
+          "home": [
+            1,
+            1
+          ],
+          "pace_s": 1.0,
+          "places": [
+            [
+              1.5,
+              4
+            ],
+            [
+              4.4,
+              4.2
+            ],
+            [
+              4.6,
+              1.4
+            ],
+            [
+              8.4,
+              2
+            ],
+            [
+              8.6,
+              4.6
+            ],
+            [
+              4.8,
+              6.4
+            ]
+          ],
+          "size": [
+            10,
+            8
+          ]
+        }
+      },
+      "capabilities": [
+        "message.send",
+        "blackboard.append"
+      ]
+    },
+    {
+      "name": "Action",
+      "behavior": {
+        "type": "rule",
+        "handler": "robot_action",
+        "config": {}
+      },
+      "capabilities": [
+        "message.send"
+      ]
+    }
+  ]
+}
