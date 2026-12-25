@@ -10,10 +10,13 @@ means changing model.RUNTIME_VERSION.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Awaitable, Callable
 from typing import Any
 
 from . import rules_evolution, rules_robot
+
+MAX_TALK_CHARS = 8000  # of one utterance
 
 Handler = Callable[[dict, dict, dict], Awaitable[dict[str, Any]]]
 
@@ -92,7 +95,39 @@ async def temporary(module: dict, event: dict, context: dict) -> dict[str, Any]:
     )
 
 
+async def human(module: dict, event: dict, context: dict) -> dict[str, Any]:
+    """The place in the System where a human is spoken to.
+
+    What the human sends here goes to the Module named in config.to; what any Module sends
+    here is kept for the human. State.talk is the conversation, which the GUI shows as one.
+    """
+    state, payload = module["state"], event["payload"]
+    talk = state.setdefault("talk", [])
+    if event["type"] == "birth":
+        return _result(state)
+    text = payload.get("text") if isinstance(payload, dict) else payload
+    if not isinstance(text, str):
+        text = json.dumps(payload, ensure_ascii=False)
+    text = text[:MAX_TALK_CHARS]
+    names = {m["id"]: m["name"] for m in context["modules"]}
+    actions = []
+    if event["source"] != "human":
+        talk.append({"from": names.get(event["source"], event["source"]), "text": text})
+    else:
+        talk.append({"from": "human", "text": text})
+        name = module["behavior"]["config"].get("to")
+        target = next((i for i, n in names.items() if n == name), None)
+        if target:
+            actions = [{"op": "message.send", "target": target, "data": {"from_human": text}}]
+        else:
+            talk.append({"from": module["name"], "text": f"宛先の Module がない: {name}"})
+    while len(json.dumps(talk, ensure_ascii=False).encode()) > 48 * 1024:  # a State has a limit
+        del talk[0]
+    return _result(state, *actions)
+
+
 RULES: dict[str, Handler] = {
+    "human": human,
     "counter": counter,
     "replicator": replicator,
     "worker": worker,

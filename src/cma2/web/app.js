@@ -9,7 +9,7 @@ const CROWD = 24;
 
 let S = null; // the latest state from the server
 let view = { kind: "none" }; // none | module | board | create | policy | save
-let pictureOffered = false; // the first scene opens by itself, once
+let pictureOffered = false; // the first scene or conversation opens by itself, once
 let refreshPanel = () => {};
 let request = 0;
 let timer = 0;
@@ -104,7 +104,7 @@ function draw(next) {
   drawMap(previous);
   drawHistory();
   refreshPanel();
-  const pictured = S.modules.find((m) => m.scene);
+  const pictured = S.modules.find((m) => m.scene || m.talk);
   if (!pictureOffered && pictured) pictureOffered = true;
   else return;
   if (view.kind === "none") open({ kind: "module", id: pictured.id });
@@ -332,6 +332,45 @@ function drawScene(svg, scene) {
   return true;
 }
 
+// --- conversation ----------------------------------------------------------------------
+// A Module may keep a conversation with the human in State.talk: [{"from": name, "text": "..."}].
+// What is typed here reaches that Module as the Message {"text": "..."}.
+
+function conversation(id) {
+  const log = el("ol", { className: "talk" });
+  const hint = el("p", { className: "dim" });
+  const failure = el("p", { className: "failure" });
+  const input = el("textarea", { rows: 3, ariaLabel: "Agent への入力", placeholder: "例：研究室の忘年会を、予算3万円で企画して" });
+  const send = form("送る", [input], async () => {
+    const text = input.value.trim();
+    if (text && await command("send", { target: id, data: JSON.stringify({ text }) })) input.value = "";
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.isComposing) send.node.requestSubmit();
+  });
+  const node = el("div", { className: "conversation", hidden: true }, log, failure, hint, send.node);
+  let drawn = "";
+  return { node, update(m) {
+    node.hidden = !Array.isArray(m.state.talk);
+    if (node.hidden) return;
+    send.node.hidden = m.lifecycle === "terminated";
+    const lines = m.state.talk.filter((t) => typeof t?.text === "string").map((t) => ({ from: `${t.from}`, text: t.text }));
+    for (const e of m.mailbox) if (e.source === "human") lines.push({ from: "human", text: e.payload?.text ?? show(e.payload), waiting: true });
+    if (JSON.stringify(lines) !== drawn) {
+      drawn = JSON.stringify(lines);
+      log.replaceChildren(...lines.map((t) => el("li", { className: `${t.from === "human" ? "mine" : ""} ${t.waiting ? "waiting" : ""}` },
+        el("span", { className: "dim", textContent: t.from === "human" ? "あなた" : t.from }), el("div", { textContent: t.text }))));
+      log.scrollTop = log.scrollHeight;
+    }
+    const asked = S.history.findLast((h) => h.kind === "human.message")?.seq ?? 0;
+    const failed = S.history.findLast((h) => h.kind === "turn.failed" && h.seq > asked);
+    failure.textContent = failed ? `失敗した Turn がある。${label(failed.module)}: ${failed.error}` : "";
+    const busy = S.modules.filter((x) => x.active).map((x) => x.name);
+    hint.textContent = S.status !== "running" ? "Resume すると、送った内容が届く。"
+      : busy.length ? `活動中：${busy.join("、")}` : "活動中の Module はない。";
+  } };
+}
+
 // --- history -----------------------------------------------------------------------
 
 let lastSeq = 0;
@@ -459,10 +498,11 @@ const panels = {
     const controls = el("div", { className: "actions" }, lifecycle, clone,
       el("label", { className: "check" }, inherit, "State も引き継ぐ"), terminate);
     const picture = svgEl("svg", { class: "scene", role: "img", "aria-label": "State.scene の絵" });
+    const talk = conversation(id);
     const sendSection = section("Message を送る", send.node);
     const manage = section("管理", gate.hint, controls);
 
-    panel.append(title, picture, facts, sendSection, manage, section("Behavior", behavior, editor),
+    panel.append(title, picture, talk.node, facts, sendSection, manage, section("Behavior", behavior, editor),
       section("State", state), section("Mailbox", mailbox));
     return () => {
       const m = S.module;
@@ -476,12 +516,16 @@ const panels = {
       ].flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", {}, v instanceof Node ? v : String(v))]));
       behavior.textContent = show(m.behavior);
       picture.toggleAttribute("hidden", !drawScene(picture, m.state.scene));
-      const { scene, ...rest } = m.state;
-      state.textContent = show(scene ? { ...rest, scene: "(上の絵)" } : rest);
+      talk.update(m);
+      const shown = { ...m.state };
+      if (shown.scene) shown.scene = "(上の絵)";
+      if (Array.isArray(shown.talk)) shown.talk = "(上の会話)";
+      state.textContent = show(shown);
       mailbox.textContent = m.mailbox.length ? show(m.mailbox) : "空";
       lifecycle.textContent = m.lifecycle === "sleeping" ? "Wake" : "Sleep";
       const dead = m.lifecycle === "terminated";
-      sendSection.hidden = manage.hidden = editor.hidden = dead;
+      manage.hidden = editor.hidden = dead;
+      sendSection.hidden = dead || Array.isArray(m.state.talk);
       gate.update();
     };
   },

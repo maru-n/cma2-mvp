@@ -112,6 +112,18 @@ main > * { background: var(--bg); min-width: 0; min-height: 0; }
 .scene g { transition: transform .5s linear; }
 .scene .heading { stroke: #fff; stroke-width: .07; }
 
+.conversation { margin: 10px 0 14px; }
+.talk { display: grid; gap: 8px; max-height: 46vh; overflow: auto; list-style: none; }
+.talk li { max-width: 92%; justify-self: start; }
+.talk li > div { padding: 6px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.talk li > span { font-size: 12px; }
+.talk .mine { justify-self: end; }
+.talk .mine > div { border-color: var(--accent); }
+.talk .waiting > div { border-style: dashed; }
+.conversation form { margin-top: 8px; }
+.conversation textarea { font: inherit; }
+.conversation .failure { color: var(--error); overflow-wrap: anywhere; }
+
 #history { flex: 1; overflow: auto; list-style: none; padding: 0 16px 12px; }
 #history summary { display: flex; gap: 12px; padding: 3px 0; cursor: pointer; list-style: none; }
 #history summary::-webkit-details-marker { display: none; }

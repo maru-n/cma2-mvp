@@ -9,7 +9,9 @@ from test_image import EXAMPLES
 
 from cma2 import CMAError, Runtime, load_seed, restore, snapshot
 from cma2 import llm, rules_evolution, rules_robot
+from cma2.behavior import human
 from cma2.llm import ScriptedProvider
+from cma2.model import check_state
 
 
 @pytest.fixture(autouse=True)
@@ -171,12 +173,41 @@ def test_the_scripted_agent_builds_a_team_and_answers():
         runtime = Runtime(kernel, ScriptedProvider(script()))
         runtime.resume()
         await runtime.wait_idle()
+        assert len(kernel.system.modules) == 2  # nothing happens before a human gives a task
+        runtime.send("m-001", {"text": "a task"})
+        await until(lambda: len(kernel.system.modules) == 5)
+        runtime.send("m-001", {"text": "one more thing"})
+        await runtime.wait_idle()
         await runtime.pause()
 
     run(play())
     assert failures(kernel) == []
-    assert [m["lifecycle"] for m in kernel.modules()] == ["alive"] * 4 + ["terminated"]
+    assert [m["lifecycle"] for m in kernel.modules()] == ["alive"] * 5 + ["terminated"]
+    talk = named(kernel, "Human").state["talk"]
+    assert [t["text"] for t in talk if t["from"] == "human"] == ["a task", "one more thing"]
+    assert talk[-1] == {"from": "Agent", "text": kernel.board("answer")[0]["data"]["text"]}
     assert len(kernel.board("work")) == 5 and len(kernel.board("answer")) == 1
+
+
+def test_the_human_module_keeps_the_conversation_within_the_state_limit():
+    module = {"name": "Human", "behavior": {"config": {"to": "Nobody"}}, "state": {"talk": []}}
+    context = {"modules": [{"id": "m-002", "name": "Agent", "lifecycle": "alive"}]}
+
+    def say(source, payload):
+        event = {"type": "message", "source": source, "payload": payload}
+        result = run(human(module, event, context))
+        module["state"] = result["state"]
+        return result["actions"]
+
+    assert say("human", {"text": "hello"}) == []
+    assert "Nobody" in module["state"]["talk"][-1]["text"]
+    module["behavior"]["config"]["to"] = "Agent"
+    assert say("human", {"text": "hello"})[0]["data"] == {"from_human": "hello"}
+    assert say("m-002", {"finding": 1}) == [] and module["state"]["talk"][-1]["text"] == '{"finding": 1}'
+    for i in range(20):
+        say("m-002", {"text": f"{i}" + "あ" * 9000})
+    check_state(module["state"])
+    assert module["state"]["talk"][-1]["text"].startswith("19")
 
 
 def test_a_script_is_checked_and_reports_what_it_does_not_cover():

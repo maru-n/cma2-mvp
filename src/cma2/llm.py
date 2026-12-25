@@ -175,7 +175,8 @@ class ScriptedProvider:
     """Prepared replies instead of a model, to watch an llm seed run without an API.
 
     The script is {"replies": [{"when": {...}, "delay_s": 2, "reply": {...}}, ...]}. The first
-    reply whose ``when`` matches the Module name, the Event type and part of the State is used.
+    reply whose ``when`` matches the Module name, the Event type, part of the State and, with
+    ``has``, a key of the payload is used.
     Nothing is remembered here, so a restored Image continues correctly.
     """
 
@@ -186,7 +187,7 @@ class ScriptedProvider:
         for index, item in enumerate(script["replies"]):
             what = f"script reply {index}"
             check_object(item, what, ("when", "reply"), ("delay_s",))
-            check_object(item["when"], f"{what}: when", ("name", "event"), ("state",))
+            check_object(item["when"], f"{what}: when", ("name", "event"), ("state", "has"))
             if not isinstance(item["when"].get("state", {}), dict):
                 raise CMAError(f"{what}: state must be an object")
             delay = item.get("delay_s", 0)
@@ -198,9 +199,11 @@ class ScriptedProvider:
         seen = json.loads(request.user)
         for item in self._replies:
             when = item["when"]
+            payload = seen["event"]["payload"]
             if (
                 when["name"] == seen["module"]["name"]
                 and when["event"] == seen["event"]["type"]
+                and ("has" not in when or isinstance(payload, dict) and when["has"] in payload)
                 and all(k in seen["state"] and seen["state"][k] == v for k, v in when.get("state", {}).items())
             ):
                 await asyncio.sleep(item.get("delay_s", 0))

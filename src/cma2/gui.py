@@ -116,9 +116,10 @@ class Gui:
                     "behavior": m.behavior.get("handler", "llm"),
                     "revision": m.revision,
                     "parent": m.lineage["parent_id"],
-                    # Two conventions a State may use to be drawn: a color and a scene.
+                    # Conventions a State may use to be drawn: a color, a scene, a conversation.
                     "color": m.state.get("color"),
                     "scene": "scene" in m.state,
+                    "talk": "talk" in m.state,
                 }
                 for row in kernel.modules()
                 for m in (system.modules[row["id"]],)

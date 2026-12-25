@@ -5,12 +5,41 @@
         "name": "Agent",
         "event": "birth"
       },
+      "delay_s": 1,
+      "reply": {
+        "state": {
+          "task": null,
+          "phase": "idle",
+          "reports": [],
+          "notes": []
+        },
+        "actions": [
+          {
+            "op": "message.send",
+            "target": "m-001",
+            "data": {
+              "text": "課題を待っている。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "when": {
+        "name": "Agent",
+        "event": "message",
+        "state": {
+          "phase": "idle"
+        },
+        "has": "from_human"
+      },
       "delay_s": 3,
       "reply": {
         "state": {
           "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
           "phase": "gathering",
-          "reports": []
+          "reports": [],
+          "notes": []
         },
         "actions": [
           {
@@ -51,6 +80,13 @@
                 "prompt": "あなたは生態の専門家。土と生き物にとって1年後に何が残るかを最優先に、課題「駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。」を考える。birth では80字ほどの提案を書き、Blackboard の work に {role, text} を append し、lineage.parent_id に {report: 要点} を send する。message は批評なので、直した提案を work に append し、親に {revised: 直した点} を send する。"
               }
             }
+          },
+          {
+            "op": "message.send",
+            "target": "m-001",
+            "data": {
+              "text": "これは台本による実演なので、入力された課題は使わない。代わりに、駅前の空き地の使い道を決める例を見せる。住民の代弁者、運営者、生態の専門家の三人を作った。"
+            }
           }
         ]
       }
@@ -76,7 +112,7 @@
           },
           {
             "op": "message.send",
-            "target": "m-001",
+            "target": "m-002",
             "data": {
               "report": "椅子を動かせる広場"
             }
@@ -105,7 +141,7 @@
           },
           {
             "op": "message.send",
-            "target": "m-001",
+            "target": "m-002",
             "data": {
               "report": "週末だけの屋台市。平日は閉める"
             }
@@ -134,7 +170,7 @@
           },
           {
             "op": "message.send",
-            "target": "m-001",
+            "target": "m-002",
             "data": {
               "report": "在来の草地と浅い水場"
             }
@@ -149,7 +185,8 @@
         "state": {
           "phase": "gathering",
           "reports": []
-        }
+        },
+        "has": "report"
       },
       "delay_s": 1.5,
       "reply": {
@@ -158,7 +195,8 @@
           "phase": "gathering",
           "reports": [
             "専門家1の報告を受け取った"
-          ]
+          ],
+          "notes": []
         },
         "actions": []
       }
@@ -172,7 +210,8 @@
           "reports": [
             "専門家1の報告を受け取った"
           ]
-        }
+        },
+        "has": "report"
       },
       "delay_s": 1.5,
       "reply": {
@@ -182,7 +221,8 @@
           "reports": [
             "専門家1の報告を受け取った",
             "専門家2の報告を受け取った"
-          ]
+          ],
+          "notes": []
         },
         "actions": []
       }
@@ -197,7 +237,8 @@
             "専門家1の報告を受け取った",
             "専門家2の報告を受け取った"
           ]
-        }
+        },
+        "has": "report"
       },
       "delay_s": 2.5,
       "reply": {
@@ -208,7 +249,8 @@
             "専門家1の報告を受け取った",
             "専門家2の報告を受け取った",
             "専門家3の報告を受け取った"
-          ]
+          ],
+          "notes": []
         },
         "actions": [
           {
@@ -238,7 +280,7 @@
         "actions": [
           {
             "op": "message.send",
-            "target": "m-003",
+            "target": "m-004",
             "data": {
               "critique": "運営者の案は平日に閉めるので、毎日通る人の居場所がなくなる。草地とも両立しない。平日も開けたまま、人手をかけずに回す形に直してほしい。"
             }
@@ -278,7 +320,7 @@
           },
           {
             "op": "message.send",
-            "target": "m-001",
+            "target": "m-002",
             "data": {
               "revised": "平日も開放し、屋台は月2回にした"
             }
@@ -292,7 +334,8 @@
         "event": "message",
         "state": {
           "phase": "reviewing"
-        }
+        },
+        "has": "revised"
       },
       "delay_s": 4,
       "reply": {
@@ -303,7 +346,8 @@
             "専門家1の報告を受け取った",
             "専門家2の報告を受け取った",
             "専門家3の報告を受け取った"
-          ]
+          ],
+          "notes": []
         },
         "actions": [
           {
@@ -311,6 +355,13 @@
             "board": "answer",
             "data": {
               "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
+              "text": "「借りものの草地」として、囲いのない広場にする。中央に在来の草花と浅い水場、周りに動かせる椅子と日よけを置き、いつでも通り抜けて座れるようにする。月に2回だけ端に屋台を出し、出店料を水やりと修理に充てる。舗装はしないので、1年後は土と種を残して返せる。"
+            }
+          },
+          {
+            "op": "message.send",
+            "target": "m-001",
+            "data": {
               "text": "「借りものの草地」として、囲いのない広場にする。中央に在来の草花と浅い水場、周りに動かせる椅子と日よけを置き、いつでも通り抜けて座れるようにする。月に2回だけ端に屋台を出し、出店料を水やりと修理に充てる。舗装はしないので、1年後は土と種を残して返せる。"
             }
           }
@@ -323,7 +374,8 @@
         "event": "message",
         "state": {
           "phase": "done"
-        }
+        },
+        "has": "from_human"
       },
       "delay_s": 1,
       "reply": {
@@ -334,14 +386,144 @@
             "専門家1の報告を受け取った",
             "専門家2の報告を受け取った",
             "専門家3の報告を受け取った"
-          ]
+          ],
+          "notes": []
         },
         "actions": [
           {
-            "op": "blackboard.append",
-            "board": "answer",
+            "op": "message.send",
+            "target": "m-001",
             "data": {
-              "text": "これは台本による実演なので、新しい課題には答えられない。--live-llm で起動すると、モデルが新しいチームを作って答える。"
+              "text": "台本はここまでなので、次の課題には答えられない。--live-llm で起動すると、モデルが課題ごとにチームを作って答える。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "when": {
+        "name": "Agent",
+        "event": "message",
+        "state": {
+          "phase": "gathering",
+          "reports": []
+        },
+        "has": "from_human"
+      },
+      "delay_s": 1,
+      "reply": {
+        "state": {
+          "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
+          "phase": "gathering",
+          "reports": [],
+          "notes": []
+        },
+        "actions": [
+          {
+            "op": "message.send",
+            "target": "m-001",
+            "data": {
+              "text": "受け取った。ただし台本による実演なので、内容は変わらない。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "when": {
+        "name": "Agent",
+        "event": "message",
+        "state": {
+          "phase": "gathering",
+          "reports": [
+            "専門家1の報告を受け取った"
+          ]
+        },
+        "has": "from_human"
+      },
+      "delay_s": 1,
+      "reply": {
+        "state": {
+          "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
+          "phase": "gathering",
+          "reports": [
+            "専門家1の報告を受け取った"
+          ],
+          "notes": []
+        },
+        "actions": [
+          {
+            "op": "message.send",
+            "target": "m-001",
+            "data": {
+              "text": "受け取った。ただし台本による実演なので、内容は変わらない。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "when": {
+        "name": "Agent",
+        "event": "message",
+        "state": {
+          "phase": "gathering",
+          "reports": [
+            "専門家1の報告を受け取った",
+            "専門家2の報告を受け取った"
+          ]
+        },
+        "has": "from_human"
+      },
+      "delay_s": 1,
+      "reply": {
+        "state": {
+          "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
+          "phase": "gathering",
+          "reports": [
+            "専門家1の報告を受け取った",
+            "専門家2の報告を受け取った"
+          ],
+          "notes": []
+        },
+        "actions": [
+          {
+            "op": "message.send",
+            "target": "m-001",
+            "data": {
+              "text": "受け取った。ただし台本による実演なので、内容は変わらない。"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "when": {
+        "name": "Agent",
+        "event": "message",
+        "state": {
+          "phase": "reviewing"
+        },
+        "has": "from_human"
+      },
+      "delay_s": 1,
+      "reply": {
+        "state": {
+          "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
+          "phase": "reviewing",
+          "reports": [
+            "専門家1の報告を受け取った",
+            "専門家2の報告を受け取った",
+            "専門家3の報告を受け取った"
+          ],
+          "notes": []
+        },
+        "actions": [
+          {
+            "op": "message.send",
+            "target": "m-001",
+            "data": {
+              "text": "受け取った。ただし台本による実演なので、内容は変わらない。"
             }
           }
         ]

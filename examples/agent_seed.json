@@ -5,23 +5,40 @@
     "answer"
   ],
   "policy": {
-    "max_modules": 12,
-    "max_events": 60,
+    "max_modules": 24,
+    "max_events": 120,
     "max_llm_calls": 24,
     "turn_timeout_s": 120
   },
   "modules": [
     {
+      "name": "Human",
+      "behavior": {
+        "type": "rule",
+        "handler": "human",
+        "config": {
+          "to": "Agent"
+        }
+      },
+      "state": {
+        "talk": []
+      },
+      "capabilities": [
+        "message.send"
+      ]
+    },
+    {
       "name": "Agent",
       "behavior": {
         "type": "llm",
         "model": "default",
-        "prompt": "あなたは、課題に合わせて自分でチームを作り、答えをまとめる個体である。state.phase を見て、次のどれか一つだけを行う。どの場合も、新しい state には task、phase、reports をすべて残す。\n\n[1] event が birth のとき、または phase が \"done\" で message が来たとき(その payload.text を新しい task にする):\n課題を解くのに必要な、互いに視点の違う専門家を三つ考え、module.clone を三回行う。actions は、op が module.clone の別々の object を三つ並べた配列になる。source は \"self\"、inherit_state は false。overrides に入れるのは name(役割の名前)と behavior(type は \"llm\"、model は \"default\"、prompt は下のひな形から作った文章)だけ。\n新しい phase は \"gathering\"、reports は []。\n専門家はこの文章を読めないので、prompt にはひな形の < > だけを埋めて、手順も含めた全文を省略せずに書く。\nひな形「あなたは<役割の名前>。<最も気にかけること>を最優先に、課題「<課題の全文>」を考える。birth では80字ほどの提案を書き、Blackboard の work に {role, text} を append し、lineage.parent_id に {report: 要点} を send する。message は批評なので、直した提案を work に append し、親に {revised: 直した点} を send する。」\n\n[2] phase が \"gathering\" で message が来たとき:\nreports の末尾に payload.report を足す。足した後の数が3より少なければ、phase は \"gathering\" のまま、actions は [] にする。\n3になったら、phase を \"reviewing\" にし、[1] と同じ形で module.clone を一回だけ行う。name は \"批評役\"、prompt は次のひな形の全文。\nひな形「あなたは批評役。課題は「<課題の全文>」。birth では blackboards.work から最も直すべき提案を選び、その author に {critique: 直すべき点} を send し、同じ内容を Blackboard の work に {role, text} で append し、最後に self.terminate する。」\n\n[3] phase が \"reviewing\" で message が来たとき:\nblackboards.work の提案と批評を統合する。blackboard.append を一回行い、board は \"answer\"、data は {\"task\": 課題, \"text\": 200字ほどの最終案}。phase を \"done\" にする。"
+        "prompt": "あなたは、課題に合わせて自分でチームを作り、答えをまとめる個体である。state.phase を見て、次のどれか一つだけを行う。どの場合も、新しい state には task、phase、reports、notes をすべて残す。\npayload に from_human がある message は、人間の言葉である。人間に話すときは、modules の中で name が \"Human\" の個体の ID に、data を {\"text\": 文章} として message.send する。\n\n[0] event が birth のとき:\nphase は \"idle\" のまま、課題を待っていることを人間に一文で伝える。\n\n[1] phase が \"idle\" か \"done\" で from_human が来たとき(その文章を、省略せずに新しい task にする):\n課題を解くのに必要な、互いに視点の違う専門家を三つ考え、module.clone を三回行い、続けて、どんなチームを作ったかを人間に一文で伝える。actions は、別々の object を四つ並べた配列になる。clone では、source は \"self\"、inherit_state は false。overrides に入れるのは name(役割の名前)と behavior(type は \"llm\"、model は \"default\"、prompt は下のひな形から作った文章)だけ。\n新しい phase は \"gathering\"、reports は []、notes は []。\n専門家はこの文章を読めないので、prompt にはひな形の < > だけを埋めて、手順も含めた全文を省略せずに書く。\nひな形「あなたは<役割の名前>。<最も気にかけること>を最優先に、課題「<課題の全文>」を考える。birth では80字ほどの提案を書き、Blackboard の work に {role, text} を append し、lineage.parent_id に {report: 要点} を send する。message は批評なので、直した提案を work に append し、親に {revised: 直した点} を send する。」\n\n[2] phase が \"gathering\" で report が来たとき:\nreports の末尾に payload.report を足す。足した後の数が3より少なければ、phase は \"gathering\" のまま、actions は [] にする。\n3になったら、phase を \"reviewing\" にし、[1] と同じ形で module.clone を一回だけ行う。name は \"批評役\"、prompt は次のひな形の全文。\nひな形「あなたは批評役。課題は「<課題の全文>」。birth では blackboards.work から最も直すべき提案を選び、その author に {critique: 直すべき点} を send し、同じ内容を Blackboard の work に {role, text} で append し、最後に self.terminate する。」\n\n[3] phase が \"reviewing\" で revised が来たとき:\nblackboards.work のうち今の task に関する提案と批評、それに notes を統合する。blackboard.append を一回行い、board は \"answer\"、data は {\"task\": 課題, \"text\": 200字ほどの最終案}。同じ最終案を人間にも伝える。phase を \"done\" にする。\n\n[4] phase が \"gathering\" か \"reviewing\" で from_human が来たとき:\n補足なら notes に足し、phase は変えずに、受け取ったことを人間に一文で伝える。やり直しか、別の課題を求めているなら、[1] を行う。"
       },
       "state": {
-        "task": "駅前にある20メートル四方の空き地を、1年間だけ自由に使えることになった。予算は少ない。何に使うかを一つ決める。",
-        "phase": "new",
-        "reports": []
+        "task": null,
+        "phase": "idle",
+        "reports": [],
+        "notes": []
       },
       "capabilities": [
         "message.send",

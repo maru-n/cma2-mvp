@@ -69,9 +69,10 @@ System は端末のプロセスの中にある。タブを閉じても動き続�
 
 同じマシンからだけ接続でき、ほかの Web サイトからの操作は拒否する。認証はないので、同じマシンのほかのユーザーからは操作できる。
 
-Module の State のうち、次の二つは画面に描かれる。どの Module も使える約束で、Kernel は関知しない。
+Module の State のうち、次の三つは画面に描かれる。どの Module も使える約束で、Kernel は関知しない。
 
 - `color`：`"#3a7bd5"` の形の色。Map の Module に付く。
+- `talk`：人間との会話。`[{"from": 名前, "text": 文章}]` の形で、人間の発言は `from` を `"human"` にする。詳細に会話と入力欄が出て、入力は `{"text": ...}` の Message としてその Module に届く。rule の `human` が使っている。
 - `scene`：簡単な絵。`{"size": [幅, 高さ], "items": [...]}` の形で、`items` には `rect`、`circle`、`line` を置く。詳細の上部に出る。
 
 Module が 24 個を超えると、二世代目以降は小さな印になり、Map は系統樹として見える。
@@ -99,9 +100,15 @@ uv run cma2 gui --seed examples/agent_seed.json --scripted-llm examples/agent_sc
 uv run --extra openai cma2 gui --seed examples/agent_seed.json --live-llm                    # 費用が発生する
 ```
 
-最初の Module は `Agent` 一つだけで、State に課題を持つ。`Agent` は必要な専門家を考え、その prompt を書いて clone する。専門家は並行に `work` へ提案を書き、`Agent` に報告する。続いて生まれる批評役は、直すべき提案の書き手に直接 Message を送って終了する。最後に `Agent` が `answer` に結論を書く。
+Resume を押し、右の会話欄に課題を書いて送る。Resume の前に送ってもよく、そのときは Resume した後に届く。
 
-`--scripted-llm` では、モデルを呼ばずに、用意した応答を返す。流れを見るためのもので、内容は推論の結果ではない。`--live-llm` では役割も内容もモデルが決めるので、途中で止まることもある。長い JSON を正しく書けるモデルが必要で、7B のローカルモデル(Qwen2.5-7B-Instruct、4 bit)では最後まで進まなかった。有料の API ではまだ確かめていない。呼び出しは `max_llm_calls` の 24 回で止まる。結論が出た後に `Agent` へ `{"text": "新しい課題"}` を送ると、次のチームを作る。
+最初の Module は `Human` と `Agent` の二つである。`Human` は人間との窓口で、書いた文章を `Agent` に渡し、`Agent` の言葉を会話として残す。LLM は使わない。
+
+`Agent` は課題に必要な専門家を考え、その prompt を書いて clone する。専門家は並行に `work` へ提案を書き、`Agent` に報告する。続いて生まれる批評役は、直すべき提案の書き手に直接 Message を送って終了する。最後に `Agent` が結論を `answer` と会話に書く。途中で補足を送ると、結論に反映する。結論の後に次の課題を送ると、新しいチームを作る。
+
+`--scripted-llm` では、モデルを呼ばずに、用意した応答を返す。流れを見るためのもので、何を入力しても同じ例題が動く。
+
+`--live-llm` では役割も内容もモデルが決めるので、途中で止まることもある。長い JSON を正しく書けるモデルが必要で、7B のローカルモデル(Qwen2.5-7B-Instruct、4 bit)では、課題を固定していた前の版が最後まで進まなかった。呼び出しは起動時に 1 回、課題一つにつき 10 回ほどで、`max_llm_calls` の 24 回で止まる。続けるには Policy で上限を上げる。
 
 ### ロボット：Perception、Think、Action
 
